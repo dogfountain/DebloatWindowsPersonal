@@ -1,0 +1,36 @@
+name: Build
+
+# Compiles Debloat.exe on every push and pull request, so the source is known to build.
+# Pushing a tag like v1.0.0 also publishes that build as a release.
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Compile
+        run: clang debloat.c modules/tweaks.c modules/setManual.c modules/disableFeatures.c modules/uninstallApps.c -o Debloat.exe
+
+      - name: Checksum
+        run: |
+          $hash = (Get-FileHash Debloat.exe -Algorithm SHA256).Hash.ToLower()
+          "$hash  Debloat.exe" | Out-File -Encoding ascii Debloat.exe.sha256
+          Get-Content Debloat.exe.sha256
+
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "$env:GITHUB_REF_NAME" Debloat.exe Debloat.exe.sha256
+          --title "$env:GITHUB_REF_NAME"
+          --notes "Built by GitHub Actions from the source at this tag. Run it as administrator. It changes Windows settings and removes apps with no undo, so read the README first."

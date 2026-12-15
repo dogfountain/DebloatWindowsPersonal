@@ -1,0 +1,9 @@
+# Visual Studio caches
+.vs/
+
+# Build output: the exe lives in Releases, built by .github/workflows/build.yml
+*.exe
+*.exe.sha256
+*.obj
+*.pdb
+*.ilk
